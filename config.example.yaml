@@ -1,0 +1,89 @@
+# Example configuration for agy-acp-proxy.
+# Copy to $XDG_CONFIG_HOME/agy-acp-proxy/config.yaml or set
+# AGY_ACP_PROXY_HOME=/some/dir and place it at /some/dir/config.yaml.
+#
+# Omitted keys keep their defaults. Accounts are usually managed with the CLI:
+#   agy-acp-proxy account add NAME
+#   agy-acp-proxy account import NAME --home /existing/home
+#                   --weight 1
+
+daemon:
+  # Official agy CLI used for workers, login, and `usage --json`.
+  agy_binary: agy
+
+  # Optional control endpoint path. Defaults to a user-only Unix socket
+  # ($XDG_RUNTIME_DIR/agy-acp-proxy/daemon.sock when available) or a derived
+  # named pipe on Windows. A relative path resolves beside this config file.
+  # socket: /run/user/1000/agy-acp-proxy/daemon.sock
+
+  # Retire idle per-connection agy acp workers after this long.
+  idle_worker_ttl: 30m
+
+  # Forget detached sessions (and their transcripts) after this long.
+  detached_session_ttl: 168h
+
+  # Time allowed for a worker's ACP initialize handshake.
+  startup_timeout: 30s
+
+  # Grace period for worker process groups when retiring.
+  shutdown_grace: 3s
+
+  # Maximum accepted single ACP message size in bytes (minimum 1024).
+  max_message_bytes: 67108864
+
+  # Maximum live workers across all connections; 0 means unlimited.
+  # When the limit is reached an idle worker is evicted for a new one.
+  max_workers: 0
+
+  # Reserved log verbosity setting.
+  log_level: info
+
+  # Keep a canonical transcript per public session for session/load replay.
+  persist_transcripts: true
+
+migration:
+  # Enable quota/rate-limit triggered mid-session account migration.
+  enabled: true
+
+  # Token budget for the continuation capsule (minimum 200, ~4 bytes/token).
+  capsule_budget_tokens: 2000
+
+  # Recent completed turns included verbatim in the capsule.
+  hot_tail_turns: 1
+
+  # Retention for cold journal snapshots referenced by the capsule.
+  cold_store_ttl: 24h
+
+  # continue: migrate even if tools already ran; capsule marks unfinished
+  #           tools uncertain for verification.
+  # fail:     return the quota error if the interrupted turn has tool activity.
+  after_tool_calls: continue
+
+  # Destination accounts tried per migration before returning the error.
+  max_attempts: 3
+
+  # How long a quota-failed account is avoided for new sessions and migrations.
+  quota_cooldown: 5m
+
+  # Write a bounded journal snapshot for migration before switching accounts.
+  write_cold_store: true
+
+  # Not implemented; must remain false.
+  llm_summary: false
+
+# Accounts are normally created by `agy-acp-proxy account add` or
+# `account import`. Each account is isolated by its own absolute HOME.
+accounts:
+  # - id: acct_example
+  #   name: work
+  #   home: /home/you/.local/share/agy-acp-proxy/accounts/acct_example
+  #   weight: 2
+  #   enabled: true
+
+dashboard:
+  # Serve the embedded web dashboard from the daemon. Enabled by default.
+  enabled: true
+
+  # Loopback-only bind address. Non-loopback addresses are rejected.
+  # Use port 0 to pick an ephemeral port (tests do this).
+  addr: 127.0.0.1:7391
